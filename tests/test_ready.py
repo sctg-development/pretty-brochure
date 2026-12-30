@@ -62,6 +62,13 @@ def test_refused(tmp_path):
     assert builder(tmp_path / "a", draft=True).ready(small)
 
 
+def test_no_scene(tmp_path):
+    """Pictures of another program are files of the page: no record is asked for."""
+    (tmp_path / "p.html").write_text("<body></body>")
+    (tmp_path / "sctg-render.yaml").write_text("version: 1\ntemplate: p.html\n")
+    assert Builder(Project(tmp_path, models=False), tmp_path / "work").ready(tmp_path) == ({}, {})
+
+
 def test_join(tmp_path):
     """Two machines, one scene each."""
     made = builder(tmp_path / "a")

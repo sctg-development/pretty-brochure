@@ -29,6 +29,8 @@ pretty-brochure render . -o doc/brochure        # one JPEG for each scene, and p
 The workflow only prints: about one minute. `pictures.json` holds the fingerprint of the description of each scene, so a change of a camera, a material or an
 image without a new picture is an error. **A change of a model is not seen**: FreeCAD writes another file each time. Make the pictures again after it.
 
+**Pictures of another program**, for example a field of temperature: name the files in the page, write no scene, and give `pictures: .`.
+
 **Pictures made by GitHub.** Its machines have no graphics processor: count ten to fifteen minutes for each picture. Share the scenes between several jobs, then
 print. The models must exist before the action: build them in a job, and pass them as an artifact.
 

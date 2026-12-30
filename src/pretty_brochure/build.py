@@ -172,6 +172,9 @@ class Builder:
         """Pictures made before by ``render``, as ``({scene: path}, counts)``. Raises BrochureError for a missing, old or small one."""
         folder = Path(folder)
         path = folder / RECORD
+        # A page whose pictures were all made by another program has no scene, so nothing to compare.
+        if not self.project.scenes:
+            return {}, {}
         if not path.exists():
             raise BrochureError(f"no {RECORD} in {folder}: make the pictures with the command render")
         record, wrong = json.loads(path.read_text(encoding="utf-8")), []
