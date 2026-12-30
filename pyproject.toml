@@ -7,6 +7,8 @@ name = "pretty-brochure"
 version = "0.1.0"
 description = "Make a product brochure, PDF and HTML, with realistic pictures of FreeCAD models, from one YAML file"
 readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
 requires-python = ">=3.11"
 # FreeCAD, Blender, a Chromium and jiami are programs, not Python packages: see docs/installation.md.
 dependencies = ["PyYAML>=6"]

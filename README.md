@@ -26,4 +26,6 @@ pretty-brochure build examples/demo -o out              # final quality
 
 First version, tried on macOS with an Apple processor only. The GitHub action does not exist yet: see the [roadmap](docs/roadmap.md).
 
-**No licence has been chosen yet.** Until then, all rights are reserved.
+## Licence
+
+[MIT](LICENSE), Copyright (c) 2026 SCTG Development - Ronan Le Meillat.
