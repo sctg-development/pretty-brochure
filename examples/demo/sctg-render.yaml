@@ -1,0 +1,57 @@
+# Demonstration: a signal lamp that does not exist. All lengths are in millimetres, z upwards, the front looks towards -y.
+version: 1
+template: brochure.html
+
+# Words of the page: {{product}} in brochure.html.
+values:
+  product: Lumen 1
+  company: Example Company
+  year: 2026
+
+models:
+  lamp:
+    file: models/lamp.FCStd
+    # The first line that fits a part gives its material: an exception goes above the general case.
+    looks:
+      - {parts: [Glass], material: glass}
+      - {parts: [Filament], material: hot_wire}
+      - {parts: ["Screw_*", Collar, Cap], material: steel}
+      - {parts: [Holder], material: ceramic}
+      - {parts: ["*"], material: body}
+
+materials:
+  body: {like: black_plastic, colour: [0.03, 0.035, 0.045], grain: 0.35, relief: 0.05}
+
+scenes:
+  hero:
+    content:
+      - model: lamp
+      - {image: name.svg, at: [0, -30.05, 9], size: [34, 9]}
+    camera: {turn: 24, tilt: 12, offset: [0.2, 0]}
+    studio: {mood: dark, power: 1.5}
+
+  section:
+    size: [1600, 1460]
+    content:
+      - model: lamp
+        cut: {box: [[-60, -60, -10], [60, 0, 120]], except: [Filament]}
+    camera: {turn: 18, tilt: 14}
+
+  exploded:
+    size: [1600, 1460]
+    content:
+      - model: lamp
+        # A lamp taken apart is cold.
+        looks: [{parts: [Filament], material: steel}]
+    moves:
+      - {parts: [Cap], by: [0, 0, 95]}
+      - {parts: [Glass], by: [0, 0, 60]}
+      - {parts: [Filament], by: [0, 0, 22]}
+      - {parts: ["Screw_*"], by: [0, 0, 12]}
+      - {parts: [Collar], by: [0, 0, 10]}
+    camera: {turn: 30, tilt: 18, zoom: 0.9}
+    studio: {mood: warm, floor: false}
+
+output:
+  name: lumen-1
+  page: [297, 210]

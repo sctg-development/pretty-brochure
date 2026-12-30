@@ -1,0 +1,14 @@
+__pycache__/
+*.egg-info/
+/build/
+/dist/
+.pytest_cache/
+# Work files of a brochure made from a plain folder.
+.pretty-brochure/
+# A private key must never be added, whatever its place.
+*key*.txt
+*.age
+.env
+.DS_Store
+# Backup copies written by FreeCAD.
+*.FCBak

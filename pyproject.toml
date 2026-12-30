@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pretty-brochure"
+version = "0.1.0"
+description = "Make a product brochure, PDF and HTML, with realistic pictures of FreeCAD models, from one YAML file"
+readme = "README.md"
+requires-python = ">=3.11"
+# FreeCAD, Blender, a Chromium and jiami are programs, not Python packages: see docs/installation.md.
+dependencies = ["PyYAML>=6"]
+
+[project.optional-dependencies]
+test = ["pytest>=8", "numpy"]
+
+[project.scripts]
+pretty-brochure = "pretty_brochure.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+markers = ["programs: needs FreeCAD, Blender and a Chromium; skipped when one is missing"]

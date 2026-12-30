@@ -1,0 +1,16 @@
+/* The size of the paper is the one of "output.page" in sctg-render.yaml: the control of the pages measures with it. */
+@page { size: 297mm 210mm; margin: 0; }
+* { box-sizing: border-box; margin: 0; }
+body { font: 11pt/1.5 Helvetica, Arial, "Liberation Sans", sans-serif; color: #15181d; }
+section { position: relative; width: 297mm; height: 210mm; padding: 16mm 18mm; overflow: hidden; break-after: page; }
+section:last-of-type { break-after: auto; }
+.night { color: #fff; background: #07090d; }
+.bleed { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.title { position: relative; margin-top: 44mm; width: 120mm; }
+h1 { font-size: 54pt; line-height: 1.1; }
+h2 { font-size: 25pt; line-height: 1.2; }
+.eyebrow { font-size: 8.5pt; font-weight: bold; letter-spacing: .14em; text-transform: uppercase; color: #e0483a; margin-bottom: 3mm; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 9mm; margin-top: 7mm; }
+figure img { width: 100%; height: 115mm; object-fit: cover; border-radius: 3mm; display: block; }
+figcaption { margin-top: 2.5mm; font-size: 9.5pt; color: #5b6472; }
+footer { position: absolute; left: 18mm; right: 18mm; bottom: 8mm; display: flex; justify-content: space-between; font-size: 8pt; color: #7d8592; }
