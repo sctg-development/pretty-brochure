@@ -10,6 +10,8 @@ from .programs import find, run
 
 # These two scripts are not imported: each one runs in the Python of FreeCAD or of Blender, which are not ours.
 ENGINES = Path(__file__).resolve().parent / "engines"
+# Beside the pictures that `render` writes: what they were made from, so that `build --pictures` can refuse an old one.
+RECORD = "pictures.json"
 
 
 def _hash(*things):
@@ -21,6 +23,23 @@ def _hash(*things):
         total.update(b"%d:" % len(data) + data)
     # Half of the digest is enough: a collision by chance between a few hundred files is out of the question.
     return total.hexdigest()[:32]
+
+
+def join(folders, out):
+    """Copy the pictures of several folders of ``render`` in ``out``, with one record. Returns their number."""
+    out, record = Path(out), {"scenes": {}, "parts": {}}
+    out.mkdir(parents=True, exist_ok=True)
+    for folder in map(Path, folders):
+        try:
+            part = json.loads((folder / RECORD).read_text(encoding="utf-8"))
+        except OSError as error:
+            raise BrochureError(f"no {RECORD} in {folder}") from error
+        for name in part["scenes"]:
+            shutil.copyfile(folder / f"{name}.jpg", out / f"{name}.jpg")
+        for kind, facts in record.items():
+            facts.update(part[kind])
+    (out / RECORD).write_text(json.dumps(record, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+    return len(record["scenes"])
 
 
 class Builder:
@@ -113,6 +132,62 @@ class Builder:
             self.say(f"  picture {name}")
         return target
 
+    def sketch(self, name):
+        """Fingerprint of the description of a scene: its words, its materials, its images. The same on every computer.
+
+        The models are NOT in it: FreeCAD writes another file at each build, even when no shape changed.
+        """
+        project, scene = self.project, self.project.scenes[name]
+        items = [{**item, "looks": item["looks"] + (project.models[item["model"]]["looks"] if item["model"] else [])} for item in scene["content"]]
+        used = {rule["material"] for item in items for rule in item["looks"]}
+        images = [project.path(item["image"], name) for item in items if item["image"]]
+        return _hash({**scene, "content": items}, {k: project.materials[k] for k in used}, *images)
+
+    def counts(self):
+        """Number of parts of the models that the page names, ``{model: count}``."""
+        project, counts = self.project, {}
+        used = {m[1] for m in page.WORD.findall(project.page()) if m[0] == "parts"} if project.template else set()
+        for model in sorted(used & set(project.models)):
+            # A GLB file is one part for this program: a count of 1 would be false in a brochure, so the word stays unknown.
+            if project.models[model]["file"].endswith(".FCStd"):
+                counts[model] = json.loads(self._mesh(model).with_suffix(".json").read_text(encoding="utf-8"))["count"]
+        return counts
+
+    def render(self, names, out):
+        """Make pictures and copy them in the folder ``out``, with their record. The other pictures of this folder stay."""
+        out = Path(out)
+        # Before the pictures: a mistake in the page must not be found an hour later.
+        counts, made = self.counts(), self.pictures(names)
+        out.mkdir(parents=True, exist_ok=True)
+        path = out / RECORD
+        record = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {"scenes": {}, "parts": {}}
+        for name, picture in made.items():
+            # JPEG and not WebP: every program shows it, and the PDF keeps it as it is.
+            (out / f"{name}.jpg").write_bytes(picture.with_suffix(".jpg").read_bytes())
+            record["scenes"][name] = {"sketch": self.sketch(name), "draft": self.draft}
+        record["parts"].update(counts)
+        path.write_text(json.dumps(record, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+
+    def ready(self, folder):
+        """Pictures made before by ``render``, as ``({scene: path}, counts)``. Raises BrochureError for a missing, old or small one."""
+        folder = Path(folder)
+        path = folder / RECORD
+        if not path.exists():
+            raise BrochureError(f"no {RECORD} in {folder}: make the pictures with the command render")
+        record, wrong = json.loads(path.read_text(encoding="utf-8")), []
+        for name in self.project.scenes:
+            facts = record["scenes"].get(name)
+            if not facts or not (folder / f"{name}.jpg").exists():
+                wrong.append(f"{name}: missing")
+            elif facts["sketch"] != self.sketch(name):
+                wrong.append(f"{name}: its description has changed")
+            # A small picture in a printed brochure would only be seen by the customer.
+            elif facts["draft"] and not self.draft:
+                wrong.append(f"{name}: draft")
+        if wrong:
+            raise BrochureError("pictures to make again: " + ", ".join(wrong))
+        return {name: folder / f"{name}.jpg" for name in self.project.scenes}, record["parts"]
+
     def pictures(self, names):
         """Make several pictures. Returns ``{name: path without suffix}``."""
         # FreeCAD first, three at once: it is limited by one processor core each. Blender then takes the whole machine for one picture.
@@ -128,21 +203,23 @@ class Builder:
             list(pool.map(lambda pair: self._mesh(*pair), wanted.values()))
         return {name: self.picture(name, self.job(name)) for name in names}
 
-    def brochure(self, out):
-        """Make the PDF and the HTML in the folder ``out``. Returns their paths. Nothing is written there before both are complete."""
+    def brochure(self, out, ready=None):
+        """Make the PDF and the HTML in the folder ``out``. Returns their paths. Nothing is written there before both are complete.
+
+        ``ready``: folder of pictures made before by ``render``. Neither FreeCAD nor Blender is needed then.
+        """
         project, out = self.project, Path(out)
-        used = {m[1] for m in page.WORD.findall(project.page()) if m[0] == "parts"}
-        # All the scenes, even one that the page does not use: a forgotten picture is seen in the results of `render`.
-        made = self.pictures(list(project.scenes))
-        counts = {}
-        for model in sorted(used & set(project.models)):
-            # A GLB file is one part for this program: a count of 1 would be false in a brochure, so the word stays unknown.
-            if project.models[model]["file"].endswith(".FCStd"):
-                counts[model] = json.loads(self._mesh(model).with_suffix(".json").read_text(encoding="utf-8"))["count"]
+        if ready:
+            pictures, counts = self.ready(ready)
+            made = {"html": pictures, "print": pictures}
+        else:
+            # All the scenes, even one that the page does not use: a forgotten picture is seen in the results of `render`.
+            counts, pictures = self.counts(), self.pictures(list(project.scenes))
+            made = {kind: {n: p.with_suffix(suffix) for n, p in pictures.items()} for kind, suffix in (("html", ".webp"), ("print", ".jpg"))}
         results = []
         # Two versions of one page: WebP is half as large in HTML, but Chromium stores it very large in a PDF.
-        for kind, suffix in (("html", ".webp"), ("print", ".jpg")):
-            text = page.single(project, project.values, {n: p.with_suffix(suffix) for n, p in made.items()}, counts)
+        for kind in ("html", "print"):
+            text = page.single(project, project.values, made[kind], counts)
             source = self.cache / f"page-{kind}.html"
             source.write_text(text, encoding="utf-8")
             results.append(source)

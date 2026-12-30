@@ -5,7 +5,7 @@ import tempfile
 from pathlib import Path
 
 from . import BrochureError, __version__
-from .build import Builder
+from .build import Builder, join
 from .project import Project
 from .seal import seal
 from .source import opened
@@ -32,6 +32,8 @@ def _arguments():
     render = command("render", "Make the pictures only, for a look at a scene")
     # Several scenes are asked for by a pattern: `--scene 'board-*'`.
     render.add_argument("--scene", action="append", default=[], help="name or pattern; can be repeated; all the scenes without it")
+    # The slow part can be done apart, on a machine with a graphics processor, and kept in git.
+    build.add_argument("--pictures", metavar="DIR", help="use the pictures that `render` wrote in this folder: needs a Chromium only")
     # Same options for both, so that a trial with `render` prepares the pictures of `build`.
     for made in (build, render):
         made.add_argument("-o", "--out", default="brochure", help="folder of the results (default: brochure)")
@@ -41,6 +43,10 @@ def _arguments():
     # Fast, needs no program: made for the first step of a workflow, and for an editor.
     command("check", "Read the description and its files, without making anything")
     command("parts", "Names of the parts of a model, to write the rules").add_argument("--model", required=True)
+    # Several machines can share the scenes: each one gives a folder.
+    join = commands.add_parser("join", help="Put together the folders of several `render`")
+    join.add_argument("folders", nargs="+")
+    join.add_argument("-o", "--out", required=True)
     close = commands.add_parser("seal", help="Encrypt a brochure with jiami, for a public repository")
     close.add_argument("folder", help="folder with sctg-render.yaml")
     close.add_argument("-R", "--recipients", required=True, help="file of public keys, one on each line")
@@ -58,9 +64,13 @@ def _work(words):
         new, kept, removed = seal(words.folder, words.out, words.recipients, words.identity, words.tree)
         print(f"sealed: {new} new, {kept} unchanged, {removed} removed")
         return
+    if words.command == "join":
+        print(f"{join(words.folders, words.out)} pictures")
+        return
     with opened(words.source, words.identity) as (folder, packed), tempfile.TemporaryDirectory(prefix="pretty-brochure-") as temporary:
         # Every mistake of the description is found here, before the first slow program.
-        project = Project(folder)
+        # Ready pictures: the models are often not on this machine, and nothing reads them.
+        project = Project(folder, models=not getattr(words, "pictures", None))
         if words.command == "check":
             print(f"{len(project.scenes)} scenes, {len(project.models)} models: the description is correct")
             return
@@ -73,13 +83,9 @@ def _work(words):
             for names in builder.parts(words.model):
                 print("  ".join(names))
         elif words.command == "render":
-            out = Path(words.out)
-            out.mkdir(parents=True, exist_ok=True)
-            for name, path in builder.pictures(project.pictures(words.scene)).items():
-                # JPEG and not WebP: every program shows it, and these pictures are only looked at.
-                (out / f"{name}.jpg").write_bytes(path.with_suffix(".jpg").read_bytes())
+            builder.render(project.pictures(words.scene), words.out)
         else:
-            for target in builder.brochure(words.out):
+            for target in builder.brochure(words.out, words.pictures):
                 print(f"  {target}  {target.stat().st_size / 1e6:.1f} MB")
 
 

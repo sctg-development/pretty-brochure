@@ -201,8 +201,11 @@ _ROOT = _table({
 class Project:
     """A checked description. ``folder``: where the files are. The groups of the file are attributes, complete with their defaults."""
 
-    def __init__(self, folder):
-        """Read and check ``folder/sctg-render.yaml``. Raises BrochureError for the first mistake found."""
+    def __init__(self, folder, models=True):
+        """Read and check ``folder/sctg-render.yaml``. Raises BrochureError for the first mistake found.
+
+        ``models``: False when the pictures are ready. The files of the models may then be missing: many projects make them and do not keep them.
+        """
         self.folder = Path(folder).resolve()
         try:
             text = (self.folder / FILE).read_text(encoding="utf-8")
@@ -217,7 +220,7 @@ class Project:
         if self.template:
             self.path(self.template, "template")
         for name, model in self.models.items():
-            self.path(model["file"], f"models.{name}", (".FCStd", ".glb"))
+            self.path(model["file"], f"models.{name}", (".FCStd", ".glb"), models)
             self._look_names(model["looks"], f"models.{name}.looks")
         # What one table cannot say: links between groups, and files that must exist.
         for name, scene in self.scenes.items():
@@ -232,8 +235,9 @@ class Project:
             raise BrochureError("'template' is missing: only the command render works without a page")
         return self.path(self.template, "template").read_text(encoding="utf-8")
 
-    def path(self, name, where, kinds=None):
+    def path(self, name, where, kinds=None, needed=True):
         """Complete path of a file of the project. Raises BrochureError when it is missing, outside of the folder, or of another kind.
+        ``needed``: False accepts a file that is not there; the two other rules stay.
 
         ``resolve`` follows the links: a link cannot be used to read a file of the machine and print it in the brochure.
         """
@@ -241,7 +245,7 @@ class Project:
         path = (self.folder / name).resolve()
         if Path(name).is_absolute() or not path.is_relative_to(self.folder):
             raise BrochureError(f"{where}: {name!r} is outside of the project")
-        if not path.is_file():
+        if needed and not path.is_file():
             raise BrochureError(f"{where}: no file {name!r}")
         # With capitals on purpose: ".fcstd" would be found on macOS and missing on the Linux machine of a workflow.
         if kinds and not name.endswith(kinds):

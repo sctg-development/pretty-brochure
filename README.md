@@ -18,13 +18,15 @@ pretty-brochure build examples/demo -o out              # final quality
 | `parts SOURCE --model NAME` | Names of the parts of a model, to write the rules |
 | `render SOURCE --draft --scene NAME` | One picture, to place a camera |
 | `build SOURCE` | The PDF and the HTML |
+| `build SOURCE --pictures DIR` | The same from pictures made before by `render -o DIR`: one minute, needs a Chromium only |
+| `join DIR ... -o OUT` | Put together the pictures of several `render` |
 | `seal FOLDER -R PUBLIC_KEYS -i PRIVATE_KEY -o OUT` | Encrypt the source |
 
 `SOURCE` is a folder, a zip, or jiami images. Manual: [docs](docs/README.md). Agents: [skill](.claude/skills/pretty-brochure/SKILL.md).
 
 ## State
 
-First version, tried on macOS with an Apple processor only. The GitHub action does not exist yet: see the [roadmap](docs/roadmap.md).
+First version, used on macOS with an Apple processor, and on Linux by its [GitHub action](docs/action.md). What is missing: [roadmap](docs/roadmap.md).
 
 ## Licence
 

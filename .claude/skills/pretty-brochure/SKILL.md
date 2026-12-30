@@ -18,6 +18,7 @@ Manual, from the root of the repository of the tool: `docs/format.md` (every wor
 3. `pretty-brochure parts FOLDER --model NAME`. **Write the patterns from this list, never from memory.**
 4. Write `looks`, then one scene. `pretty-brochure check FOLDER` after each change: one second.
 5. `pretty-brochure render FOLDER --draft --scene NAME -o OUT`, then **open the picture and look at it**. Correct, repeat.
+   To print in a GitHub workflow: keep the final pictures in git, `render FOLDER -o doc/brochure`, then the action of `docs/action.md`.
 6. Write the page, then `build --draft`. Rasterize the PDF and look at every page.
 7. `build` without `--draft` last, in the background: it is much slower. Look again.
 
