@@ -28,7 +28,7 @@ def files(project):
     """Every file that the brochure needs, as names from its folder: description, template and its files, models, images of the scenes."""
     names = {FILE, project.template, *(m["file"] for m in project.models.values())}
     names |= {item["image"] for scene in project.scenes.values() for item in scene["content"] if item["image"]}
-    text = project.path(project.template, "template").read_text(encoding="utf-8")
+    text = project.page()
     # One level is enough: a style cannot call another one, @import is refused.
     direct = references(text)
     for name in direct:

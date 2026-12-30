@@ -131,7 +131,7 @@ class Builder:
     def brochure(self, out):
         """Make the PDF and the HTML in the folder ``out``. Returns their paths. Nothing is written there before both are complete."""
         project, out = self.project, Path(out)
-        used = {m[1] for m in page.WORD.findall(project.path(project.template, "template").read_text(encoding="utf-8")) if m[0] == "parts"}
+        used = {m[1] for m in page.WORD.findall(project.page()) if m[0] == "parts"}
         # All the scenes, even one that the page does not use: a forgotten picture is seen in the results of `render`.
         made = self.pictures(list(project.scenes))
         counts = {}

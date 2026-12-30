@@ -187,7 +187,7 @@ _SCENE = _table({
     "size": (_several(_number(16, 8192), 2), [2160.0, 1350.0]),
     "moves": (_several(_table({"parts": (_PATTERNS, None), "by": (_POINT, [0.0, 0.0, 0.0]), "turn": (_TURN, None)}, ("parts",)), least=0), [])},
     ("content",))
-# Scenes are not needed: a brochure can use ready pictures only.
+# Scenes are not needed: a brochure can use ready pictures only. The template neither: `render` makes pictures without a page.
 _ROOT = _table({
     "version": (_number(1, 1), None), "template": (_text, None), "values": (_named(_text), {}),
     "models": (_named(_table({"file": (_text, None), "looks": (_LOOKS, []), "kicad": (_yes_no, False), "tolerance": (_number(0.001, 10), 0.05)},
@@ -195,7 +195,7 @@ _ROOT = _table({
     "materials": (_named(_MATERIAL), {}), "scenes": (_named(_SCENE), {}),
     "output": (_table({"name": (_text, "brochure"), "page": (_several(_number(20, 2000), 2), [297.0, 210.0]),
                        "quality": (_number(1, 100), 90.0)}), {"name": "brochure", "page": [297.0, 210.0], "quality": 90.0})},
-    ("version", "template"))
+    ("version",))
 
 
 class Project:
@@ -214,7 +214,8 @@ class Project:
             raise BrochureError(f"output.name: {self.output['name']!r} is not a simple name")
         # Materials first: the models and the scenes name them.
         self.materials = self._materials(known["materials"])
-        self.path(self.template, "template")
+        if self.template:
+            self.path(self.template, "template")
         for name, model in self.models.items():
             self.path(model["file"], f"models.{name}", (".FCStd", ".glb"))
             self._look_names(model["looks"], f"models.{name}.looks")
@@ -224,6 +225,12 @@ class Project:
                 self._content(item, f"scenes.{name}.content[{i}]")
             for i, move in enumerate(scene["moves"]):
                 self._turn(move["turn"], f"scenes.{name}.moves[{i}]")
+
+    def page(self):
+        """Text of the template. Raises BrochureError when the description has none: it can then only make pictures."""
+        if not self.template:
+            raise BrochureError("'template' is missing: only the command render works without a page")
+        return self.path(self.template, "template").read_text(encoding="utf-8")
 
     def path(self, name, where, kinds=None):
         """Complete path of a file of the project. Raises BrochureError when it is missing, outside of the folder, or of another kind.

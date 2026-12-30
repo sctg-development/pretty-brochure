@@ -109,3 +109,13 @@ def test_manual_names_everything():
     """Every ready material, studio and side is in the manual, or an author could not know it."""
     manual = (Path(__file__).resolve().parent.parent / "docs" / "format.md").read_text(encoding="utf-8")
     assert [word for word in (*MATERIALS, *STUDIOS, *SIDES) if f"`{word}`" not in manual] == []
+
+
+def test_pictures_without_page(tmp_path):
+    """A description without template can make pictures. Only what needs the page refuses it."""
+    write(tmp_path, "")
+    (tmp_path / "sctg-render.yaml").write_text("version: 1\n" + SCENE % ("", ""))
+    project = Project(tmp_path)
+    assert list(project.scenes) == ["s"]
+    with pytest.raises(BrochureError, match="template"):
+        project.page()

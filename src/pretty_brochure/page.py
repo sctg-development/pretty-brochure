@@ -88,7 +88,7 @@ def references(text):
 
 def single(project, values, pictures, counts):
     """The whole brochure as one text. ``pictures``: ``{scene: path of its file}``. Raises BrochureError when it needs anything from outside."""
-    text = project.path(project.template, "template").read_text(encoding="utf-8")
+    text = project.page()
 
     def style(match):
         """Content of a style sheet, in place of the link to it. Its own files are counted from the folder of the page: see docs/template.md."""

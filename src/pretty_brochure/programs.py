@@ -57,5 +57,6 @@ def chrome(*options):
     """Run Chromium once, without window and without network, with a profile of its own."""
     with tempfile.TemporaryDirectory() as profile:
         # --no-sandbox: Chromium refuses to start as root, the usual user of a container, without it. The page holds no script, see page.py.
+        # --no-proxy-server: nothing goes to the network, but Chromium would still ask the system for its proxy, and waits when the system is stuck.
         return run([find("CHROME"), "--headless", "--no-sandbox", "--disable-gpu", "--hide-scrollbars", "--no-first-run",
-                    "--host-resolver-rules=MAP * ~NOTFOUND", f"--user-data-dir={profile}", *options], 300)
+                    "--no-proxy-server", "--host-resolver-rules=MAP * ~NOTFOUND", f"--user-data-dir={profile}", *options], 300)

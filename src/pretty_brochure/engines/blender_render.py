@@ -9,6 +9,7 @@ Blender has its own Python: this program cannot import FreeCAD. The materials an
 import json
 import math
 import sys
+import tempfile
 from pathlib import Path
 
 import bpy
@@ -16,6 +17,7 @@ import numpy as np
 from mathutils import Matrix, Vector
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import glb_merge  # noqa: E402
 from naming import first, matches  # noqa: E402
 
 MM = 0.001
@@ -152,7 +154,10 @@ def glb(item):
     """A GLB file, as one part that has the name of its line of content. Its own materials are kept."""
     # The import does not say what it has created: the new objects are found by comparison.
     known, before = set(bpy.data.objects), set(bpy.data.materials)
-    bpy.ops.import_scene.gltf(filepath=item["file"])
+    with tempfile.TemporaryDirectory() as folder:
+        joined = Path(folder) / "joined.glb"
+        # A board of KiCad has tens of thousands of objects, and Blender needs minutes to make them: they are joined by material before.
+        bpy.ops.import_scene.gltf(filepath=str(joined) if glb_merge.merge(Path(item["file"]), joined) else item["file"])
     new = [o for o in bpy.data.objects if o not in known]
     if not any(o.type == "MESH" for o in new):
         raise RuntimeError(f"nothing to show in {item['name']}")

@@ -5,7 +5,7 @@ description and cannot be outside of it. Complete example: [examples/demo](../ex
 
 ```yaml
 version: 1
-template: brochure.html         # see template.md
+template: brochure.html         # see template.md. Not needed when only the command `render` is used
 values: {product: Lumen 1}      # {{product}} in the page
 models: {}
 materials: {}
