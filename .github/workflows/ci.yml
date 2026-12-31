@@ -1,0 +1,74 @@
+# Tests the program, then the action itself on the demonstration: the pictures are shared between two machines, joined, and printed.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# The files are only read.
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      # The tests that need FreeCAD and Blender are replaced by the jobs below.
+      - name: Test
+        run: |
+          python3 -m venv .venv
+          .venv/bin/pip install --quiet -e '.[test]'
+          .venv/bin/python -m pytest -m "not programs"
+
+  # The models of the demonstration may be seen by everybody: their pictures can pass by artifacts.
+  pictures:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      matrix:
+        scenes: ["hero", "section exploded"]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./
+        with:
+          source: examples/demo
+          command: render
+          scenes: ${{ matrix.scenes }}
+          out: pictures
+          draft: "true"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: pictures-${{ strategy.job-index }}
+          path: pictures/
+          if-no-files-found: error
+
+  print:
+    needs: pictures
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: pictures-*
+          path: parts/
+      - name: Join the pictures
+        run: PYTHONPATH=src python3 -m pretty_brochure.cli join parts/* -o pictures
+      - uses: ./
+        with:
+          source: examples/demo
+          pictures: pictures
+          draft: "true"
+          out: brochure
+      - uses: actions/upload-artifact@v7
+        with:
+          name: brochure
+          path: brochure/
+          if-no-files-found: error

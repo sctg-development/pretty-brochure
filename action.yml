@@ -1,0 +1,127 @@
+# GitHub action: makes or prints a brochure on a Linux machine of GitHub. Manual: docs/action.md.
+name: pretty-brochure
+description: Product brochure, PDF and HTML, from FreeCAD models and one YAML file
+author: SCTG Development - Ronan Le Meillat
+
+inputs:
+  source:
+    description: Folder that holds sctg-render.yaml
+    default: "."
+  command:
+    description: "`build` makes the PDF and the HTML; `render` makes the pictures only"
+    default: build
+  pictures:
+    description: Folder of pictures made before by `render`. Then neither FreeCAD nor Blender is installed. For `build`
+    default: ""
+  scenes:
+    description: Names or patterns of scenes, separated by spaces; all of them when empty. For `render`
+    default: ""
+  out:
+    description: Folder of the results
+    default: brochure
+  draft:
+    description: Small pictures, to try quickly
+    default: "false"
+  blender:
+    description: Version of Blender
+    default: "5.2.2"
+  freecad:
+    description: Version of FreeCAD on conda-forge. Empty when all the models are GLB files
+    default: "2026.09.16"
+
+runs:
+  using: composite
+  steps:
+    # A wrong word must stop the job now, and not after the installation of three programs.
+    - name: Read the request
+      id: request
+      shell: bash
+      env:
+        COMMAND: ${{ inputs.command }}
+        PICTURES: ${{ inputs.pictures }}
+      run: |
+        case "$COMMAND" in
+          build | render) ;;
+          *) echo "::error::command must be build or render"; exit 1 ;;
+        esac
+        # Ready pictures: nothing is calculated, so the two heavy programs are useless.
+        if [ "$COMMAND" = build ] && [ -n "$PICTURES" ]; then echo "heavy=false"; else echo "heavy=true"; fi >> "$GITHUB_OUTPUT"
+
+    # An environment of its own: the packages of the project that calls this action are left alone.
+    - name: Install pretty-brochure
+      shell: bash
+      env:
+        HERE: ${{ github.action_path }}
+      run: |
+        python3 -m venv "$RUNNER_TEMP/pretty-brochure"
+        "$RUNNER_TEMP/pretty-brochure/bin/pip" install --quiet "$HERE"
+        # Same widths as Helvetica and Arial: without this font, the lines of the text would break in other places.
+        sudo apt-get update -qq
+        sudo apt-get install -y -qq --no-install-recommends fonts-liberation
+
+    - name: Keep Blender between two runs
+      if: steps.request.outputs.heavy == 'true'
+      id: blender
+      uses: actions/cache@v6
+      with:
+        path: ~/blender
+        key: blender-${{ inputs.blender }}-linux-x64
+
+    # The sum comes from the same site: it finds a damaged file, not a false one.
+    - name: Download Blender
+      if: steps.request.outputs.heavy == 'true' && steps.blender.outputs.cache-hit != 'true'
+      shell: bash
+      env:
+        VERSION: ${{ inputs.blender }}
+      run: |
+        site="https://download.blender.org/release/Blender${VERSION%.*}"
+        file="blender-$VERSION-linux-x64.tar.xz"
+        cd "$RUNNER_TEMP"
+        curl -fsSLO "$site/$file"
+        curl -fsSL "$site/blender-$VERSION.sha256" | grep " $file\$" | sha256sum -c -
+        mkdir -p ~/blender && tar -xf "$file" -C ~/blender --strip-components=1
+
+    # Blender and FreeCAD load them at their start, even without a window.
+    - name: Install the graphic libraries
+      if: steps.request.outputs.heavy == 'true'
+      shell: bash
+      run: |
+        sudo apt-get install -y -qq --no-install-recommends libxi6 libxxf86vm1 libxfixes3 libxrender1 libxkbcommon0 libsm6 libgl1 libegl1 \
+          libgl1-mesa-dri libglu1-mesa
+        echo "BLENDER=$HOME/blender/blender" >> "$GITHUB_ENV"
+
+    - name: Install FreeCAD
+      if: steps.request.outputs.heavy == 'true' && inputs.freecad != ''
+      uses: mamba-org/setup-micromamba@v3
+      with:
+        # An own name: the project may have its own environment, already active.
+        environment-name: pretty-brochure
+        create-args: --channel conda-forge freecad=${{ inputs.freecad }} numpy
+        cache-environment: true
+        init-shell: none
+    - name: Find the Python of FreeCAD
+      if: steps.request.outputs.heavy == 'true' && inputs.freecad != ''
+      shell: bash
+      run: echo "FREECAD_PYTHON=$(micromamba run -n pretty-brochure which python)" >> "$GITHUB_ENV"
+
+    # The inputs pass by variables: written in the script itself, a strange value could become a command.
+    - name: Make the brochure
+      shell: bash
+      env:
+        COMMAND: ${{ inputs.command }}
+        SOURCE: ${{ inputs.source }}
+        PICTURES: ${{ inputs.pictures }}
+        SCENES: ${{ inputs.scenes }}
+        OUT: ${{ inputs.out }}
+        DRAFT: ${{ inputs.draft }}
+      run: |
+        set -f  # the stars of the patterns of scenes are for the program, not for the shell
+        options=(--out "$OUT" --cache "$RUNNER_TEMP/pretty-brochure-cache")
+        if [ "$DRAFT" = true ]; then options+=(--draft); fi
+        if [ "$COMMAND" = build ] && [ -n "$PICTURES" ]; then options+=(--pictures "$PICTURES"); fi
+        if [ "$COMMAND" = render ]; then for scene in $SCENES; do options+=(--scene "$scene"); done; fi
+        "$RUNNER_TEMP/pretty-brochure/bin/pretty-brochure" "$COMMAND" "$SOURCE" "${options[@]}"
+
+branding:
+  icon: book-open
+  color: blue
