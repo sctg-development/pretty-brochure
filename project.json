@@ -1,0 +1,12 @@
+{
+  "about": "What this project is for, shown on the map of the projects. Change it here when the project changes. role: 44 characters at most.",
+  "group": "base",
+  "fr": {
+    "role": "Fabrique de brochures",
+    "text": "Fait une brochure, en PDF et en page web, avec des images réalistes tirées du modèle 3D du produit. Quand la pièce change, les images sont refaites : la brochure montre toujours le vrai produit."
+  },
+  "en": {
+    "role": "Maker of brochures",
+    "text": "Makes a brochure, as a PDF and as a web page, with realistic pictures taken from the 3D model of the product. When the part changes, the pictures are made again: the brochure always shows the real product."
+  }
+}
