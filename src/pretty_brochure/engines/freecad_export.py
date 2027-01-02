@@ -1,3 +1,5 @@
+# Copyright (c) 2026 SCTG Development - Ronan Le Meillat
+# SPDX-License-Identifier: MIT
 """Triangles of the parts of a FreeCAD document. Run by the Python of FreeCAD:
 
     <python of FreeCAD> freecad_export.py <job.json>

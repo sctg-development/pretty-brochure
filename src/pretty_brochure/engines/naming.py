@@ -1,3 +1,5 @@
+# Copyright (c) 2026 SCTG Development - Ronan Le Meillat
+# SPDX-License-Identifier: MIT
 """Choice of parts by name. Shared by the Python of FreeCAD and the one of Blender: only the standard library is allowed here."""
 from fnmatch import fnmatchcase
 

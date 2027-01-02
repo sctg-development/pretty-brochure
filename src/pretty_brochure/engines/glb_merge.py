@@ -1,3 +1,5 @@
+# Copyright (c) 2026 SCTG Development - Ronan Le Meillat
+# SPDX-License-Identifier: MIT
 """Makes a GLB file with one object for each material, from one with thousands of objects.
 
 KiCad writes each face of each component as an object of its own: an electronic board has tens of thousands of them, and Blender needs more
@@ -41,11 +43,13 @@ def matrix(node):
     if "matrix" in node:
         # Written column after column in the file.
         return np.array(node["matrix"], dtype=float).reshape(4, 4).T
+    # A turn is four numbers (a quaternion), with the real part last. The values by default mean "no turn".
     x, y, z, w = node.get("rotation", (0, 0, 0, 1))
     result = np.eye(4)
     result[:3, :3] = [[1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)],
                       [2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)],
                       [2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)]]
+    # The format wants a point to be scaled first, then turned, then moved: so the scale multiplies the columns.
     result[:3, :3] *= node.get("scale", (1, 1, 1))
     result[:3, 3] = node.get("translation", (0, 0, 0))
     return result
@@ -81,6 +85,7 @@ def collect(document, data):
             corners = items(document, data, p["attributes"][POSITION]) @ turn.T + place[:3, 3]
             normals = items(document, data, p["attributes"][NORMAL]) @ upright.T
             length = np.linalg.norm(normals, axis=1, keepdims=True)
+            # A direction without length stays at zero, instead of a division by zero.
             normals = normals / np.where(length > 0, length, 1)
             faces = items(document, data, p["indices"]).reshape(-1, 3)
             # A mirror turns the triangles inside out: their order is reversed.
@@ -111,6 +116,7 @@ def merge(source, target):
 
     for material, pieces in collect(document, data).items():
         corners, normals = (np.concatenate([piece[i] for piece in pieces]) for i in (0, 1))
+        # Each piece counts its corners from 0: joined, its numbers move by the corners that come before.
         first = np.cumsum([0] + [len(piece[0]) for piece in pieces[:-1]])
         faces = np.concatenate([piece[2] + np.uint32(start) for piece, start in zip(pieces, first)])
         primitive = {"attributes": {POSITION: store(corners, 5126, "VEC3"), NORMAL: store(normals, 5126, "VEC3")},
@@ -120,12 +126,15 @@ def merge(source, target):
         if material is not None:
             primitive["material"] = material
         meshes.append({"primitives": [primitive]})
+    # The nodes have no place of their own: the corners are already at their final one.
     made = {"asset": {"version": "2.0"}, "scene": 0, "scenes": [{"nodes": list(range(len(meshes)))}], "nodes": [{"mesh": i} for i in range(len(meshes))],
             "meshes": meshes, "accessors": accessors, "bufferViews": views, "buffers": [{"byteLength": position}]}
     made.update({word: document[word] for word in ("materials", "extensionsUsed") if word in document})
     text = json.dumps(made).encode()
+    # The format wants blocks of a multiple of 4 bytes, and spaces at the end change nothing in a JSON text.
     text += b" " * (-len(text) % 4)
     with target.open("wb") as file:
+        # 28 bytes: 12 for the head of the file, and 8 before each of the two blocks.
         file.write(struct.pack("<4sII", b"glTF", 2, 28 + len(text) + position) + struct.pack("<I4s", len(text), b"JSON") + text)
         file.write(struct.pack("<I4s", position, b"BIN\0"))
         for raw in blocks:

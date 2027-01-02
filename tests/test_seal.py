@@ -1,3 +1,5 @@
+# Copyright (c) 2026 SCTG Development - Ronan Le Meillat
+# SPDX-License-Identifier: MIT
 """Sealing: only the wanted files, always checked, and never two versions of one file."""
 import pytest
 

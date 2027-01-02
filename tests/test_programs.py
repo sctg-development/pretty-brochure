@@ -1,3 +1,5 @@
+# Copyright (c) 2026 SCTG Development - Ronan Le Meillat
+# SPDX-License-Identifier: MIT
 """The real programs, on the demonstration. Slow: `pytest -m programs` runs only these, `-m "not programs"` all the others."""
 from pathlib import Path
 

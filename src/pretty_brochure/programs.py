@@ -1,3 +1,5 @@
+# Copyright (c) 2026 SCTG Development - Ronan Le Meillat
+# SPDX-License-Identifier: MIT
 """The programs that do the heavy work: where they are, and how they are started.
 
 They read models and pages that may come from a sealed source. They therefore receive a short environment: neither the key that opens the sources,

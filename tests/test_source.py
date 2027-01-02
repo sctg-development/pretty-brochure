@@ -1,3 +1,5 @@
+# Copyright (c) 2026 SCTG Development - Ronan Le Meillat
+# SPDX-License-Identifier: MIT
 """The five forms of a source, and the zip files that must not be opened."""
 import subprocess
 import zipfile

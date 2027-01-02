@@ -1,3 +1,5 @@
+# Copyright (c) 2026 SCTG Development - Ronan Le Meillat
+# SPDX-License-Identifier: MIT
 """Sealing: the files of a brochure become jiami images, that can live in a public repository.
 
 Three things go wrong when this is done by hand, and cannot be repaired in a public repository: a file that nobody can open, a private file sealed

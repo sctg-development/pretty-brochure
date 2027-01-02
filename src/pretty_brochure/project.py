@@ -1,3 +1,5 @@
+# Copyright (c) 2026 SCTG Development - Ronan Le Meillat
+# SPDX-License-Identifier: MIT
 """Reading of ``sctg-render.yaml``: every word is checked before a slow program starts.
 
 The file is a DESCRIPTION. It holds no code, no command and no path outside of its folder: a brochure can come from a sealed source that nobody has

@@ -1,3 +1,5 @@
+# Copyright (c) 2026 SCTG Development - Ronan Le Meillat
+# SPDX-License-Identifier: MIT
 """The page: values written in the template, every file placed inside it, control of the pages, then PDF.
 
 The PDF is printed from the same single file that is published as HTML, so both always say the same thing. Only the format of the pictures changes:

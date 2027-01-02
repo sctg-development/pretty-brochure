@@ -1,3 +1,5 @@
+# Copyright (c) 2026 SCTG Development - Ronan Le Meillat
+# SPDX-License-Identifier: MIT
 """Order of the work: triangles from FreeCAD, pictures from Blender, then the page. A picture whose scene did not change is not made again."""
 import hashlib
 import json
@@ -36,6 +38,7 @@ def join(folders, out):
             raise BrochureError(f"no {RECORD} in {folder}") from error
         for name in part["scenes"]:
             shutil.copyfile(folder / f"{name}.jpg", out / f"{name}.jpg")
+        # For a name that is in several folders, the last folder wins, as for its picture above.
         for kind, facts in record.items():
             facts.update(part[kind])
     (out / RECORD).write_text(json.dumps(record, indent=1, sort_keys=True) + "\n", encoding="utf-8")
@@ -138,6 +141,7 @@ class Builder:
         The models are NOT in it: FreeCAD writes another file at each build, even when no shape changed.
         """
         project, scene = self.project, self.project.scenes[name]
+        # With the rules of the model, as in `job`: another colour there makes the picture old as well.
         items = [{**item, "looks": item["looks"] + (project.models[item["model"]]["looks"] if item["model"] else [])} for item in scene["content"]]
         used = {rule["material"] for item in items for rule in item["looks"]}
         images = [project.path(item["image"], name) for item in items if item["image"]]
@@ -146,6 +150,8 @@ class Builder:
     def counts(self):
         """Number of parts of the models that the page names, ``{model: count}``."""
         project, counts = self.project, {}
+        # Only the models whose count is written in the page: to count one, its triangles are needed, so FreeCAD may
+        # start.
         used = {m[1] for m in page.WORD.findall(project.page()) if m[0] == "parts"} if project.template else set()
         for model in sorted(used & set(project.models)):
             # A GLB file is one part for this program: a count of 1 would be false in a brochure, so the word stays unknown.
@@ -165,6 +171,7 @@ class Builder:
             # JPEG and not WebP: every program shows it, and the PDF keeps it as it is.
             (out / f"{name}.jpg").write_bytes(picture.with_suffix(".jpg").read_bytes())
             record["scenes"][name] = {"sketch": self.sketch(name), "draft": self.draft}
+        # For `ready`, which works without FreeCAD and cannot count.
         record["parts"].update(counts)
         path.write_text(json.dumps(record, indent=1, sort_keys=True) + "\n", encoding="utf-8")
 
@@ -201,6 +208,8 @@ class Builder:
             for name in names:
                 for item in self.project.scenes[name]["content"]:
                     if item["model"] and self.project.models[item["model"]]["file"].endswith(".FCStd"):
+                        # The same choice as in `_mesh`: without a cut, hidden parts change nothing, so they are not
+                        # in the key.
                         key = json.dumps([item["model"], item["cut"] and [item["cut"], item["show"], item["hide"]]])
                         wanted[key] = (item["model"], item)
             list(pool.map(lambda pair: self._mesh(*pair), wanted.values()))
@@ -226,6 +235,7 @@ class Builder:
             source = self.cache / f"page-{kind}.html"
             source.write_text(text, encoding="utf-8")
             results.append(source)
+        # Only the page to print: a screen has no sheet over which a text could go.
         page.control(results[1], project.output["page"])
         printed = self.cache / "page.pdf"
         # An old PDF would hide a browser that prints nothing.
