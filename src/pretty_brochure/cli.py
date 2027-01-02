@@ -1,3 +1,5 @@
+# Copyright (c) 2026 SCTG Development - Ronan Le Meillat
+# SPDX-License-Identifier: MIT
 """Command line. Every mistake of the author ends with one line on the error output and the code 1."""
 import argparse
 import sys

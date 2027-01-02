@@ -1,3 +1,5 @@
+# Copyright (c) 2026 SCTG Development - Ronan Le Meillat
+# SPDX-License-Identifier: MIT
 """The description: what is correct is completed, and every mistake is refused with its place."""
 import ast
 from pathlib import Path

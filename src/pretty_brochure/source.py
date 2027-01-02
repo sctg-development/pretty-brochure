@@ -1,3 +1,5 @@
+# Copyright (c) 2026 SCTG Development - Ronan Le Meillat
+# SPDX-License-Identifier: MIT
 """Where the files of a brochure come from. The five forms all end as a folder that holds ``sctg-render.yaml``:
 
     a folder, a zip file, a jiami image that holds a zip, a jiami image that holds one file of a tree, a set or a folder of jiami images.

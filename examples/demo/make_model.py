@@ -1,3 +1,5 @@
+# Copyright (c) 2026 SCTG Development - Ronan Le Meillat
+# SPDX-License-Identifier: MIT
 """Makes ``models/lamp.FCStd``, the model of the demonstration: a small signal lamp, invented for this purpose.
 
     <python of FreeCAD> examples/demo/make_model.py

@@ -1,3 +1,5 @@
+# Copyright (c) 2026 SCTG Development - Ronan Le Meillat
+# SPDX-License-Identifier: MIT
 """One picture, made by Blender (Cycles) from a job written by ``build.py``:
 
     blender -b --factory-startup --offline-mode --python-exit-code 1 -P blender_render.py -- <job.json>

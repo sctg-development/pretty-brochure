@@ -1,3 +1,5 @@
+# Copyright (c) 2026 SCTG Development - Ronan Le Meillat
+# SPDX-License-Identifier: MIT
 """Things shared by the tests: a small brochure without model, and a pair of keys made for this run only."""
 import shutil
 import subprocess

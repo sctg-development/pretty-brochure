@@ -1,3 +1,5 @@
+# Copyright (c) 2026 SCTG Development - Ronan Le Meillat
+# SPDX-License-Identifier: MIT
 """The page: everything inside, nothing that runs, nothing from outside."""
 import pytest
 
